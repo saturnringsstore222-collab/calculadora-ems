@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de EMS</title>
+<style>
+:root{--bg:#ffffff;--card:#f7f6f3;--tx:#2b2a28;--mut:#78756f;--line:#e6e3dd;--acc:#2f6fed;--ok:#1f7a4d;--okbg:#dff3e8;--wt:#6b6963;--wtbg:#e9e7e2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#191919;--card:#252525;--tx:#ececea;--mut:#9b9892;--line:#363636;--acc:#6e9bff;--ok:#6fd3a0;--okbg:#1f3a2c;--wt:#b4b1ab;--wtbg:#333}}
+:root[data-theme="dark"]{--bg:#191919;--card:#252525;--tx:#ececea;--mut:#9b9892;--line:#363636;--acc:#6e9bff;--ok:#6fd3a0;--okbg:#1f3a2c;--wt:#b4b1ab;--wtbg:#333}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+main{max-width:640px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+input{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);outline:none}
+input:focus{border-color:var(--acc)}
+.msg{color:var(--mut);font-size:14px;margin-top:16px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:16px;overflow:hidden}
+.sec h2{font-size:15px;margin:0;padding:10px 14px;border-bottom:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.p{font-weight:600;font-size:15px}
+.m{color:var(--mut);font-size:13px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--wtbg);color:var(--wt)}
+.chip.ok{background:var(--okbg);color:var(--ok)}
+.e{text-align:right;white-space:nowrap}
+.e b{font-size:18px}
+.e small{display:block;color:var(--mut);font-size:11px}
+.tot{margin-top:16px;padding:14px;border-radius:12px;background:var(--acc);color:#fff}
+.tot .l{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+.tot b{font-size:26px}
+.tot .n{font-size:13px;margin-top:6px;opacity:.9}
+.adm{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;font-size:15px;font-weight:600}
+.adm b{font-size:18px}
+details.sec[open] .adm{border-bottom:1px solid var(--line)}
+.foot{color:var(--mut);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Calculadora de EMS</h1>
+<p class="sub">Escribe tu nombre y apellido como aparece en tu pedido para ver tus productos y el EMS que te corresponde pagar.</p>
+<input id="q" type="text" placeholder="Tu nombre completo" autocomplete="off" autocapitalize="words" aria-label="Tu nombre completo">
+<div id="out"></div>
+<p class="foot">Datos actualizados el 5 de diciembre de 2026.</p>
+</main>
+<script>
+const SE="Sin empezar",LI="Listo",PA="Pagado",EC="En curso",PE="Pendiente",CO="Comprado";
+// fila: [nombre, producto, precio, EMS, pago=Pagado, dirección TH=Listo, enviado a MX=Sin empezar, pago EMS=Sin empezar]
+const mk=(s,rows)=>({s,r:rows.map(([n,p,pr,e,pg=PA,d=LI,v=SE,pe=SE])=>({n,p,pr,e,pg,d,v,pe}))});
+const DATA=[
+mk("Pedidos personales",[
+["Santiago García","Magnetic Wallet Blue (EWB)","420",100,LI],
+["Santiago García","Jewel Cardholder characterfest","320",70,LI],
+["Perla Gpe","Mr. Kill cardset","320",70,LI],
+["Perla Gpe","Police in love cardset","330",70,LI],
+["Perla Gpe","Police in love pil keychain","400",100,LI],
+["Paula Ruiz","Take it off photoset","450",110,LI],
+["Saku Ryo","Bua Cool Pin Stash gelboys s2","350",80,LI],
+["Saku Ryo","Photo file gelboys s2 x2 (210)","420",140,LI],
+["Mar Oria","Polaroid 2TPor","130",7,LI],
+["Santiago Garcia","Antihuman scarf","400",100,LI],
+["Lene","Pcs 2TeePor x2","300",14,LI],
+["Liz","Pcs pungnick x2","130",14,LI],
+["Liz","Pcs Pung brujito x3","160",21,LI],
+["Liz","Pung separador","110",15,LI],
+["Liz","Pcs Pung x3","140",21,LI],
+["Stephanie Martinez","Pcs Jeff x2","280",14,LI],
+["Alheli","Cardholder Bua","250",70,LI],
+["Andrea","Pc Por","150",7,LI]]),
+mk("GMMTV SHOP",[
+["Monse","Angelo hairband","450",100],
+["Valeria Trujeque","Domiia sleeve set (140)","170",70],
+["Stephanie Martinez","Mr. Kill book eng ver.","320",120],
+["Ali","Wesley fan","150",70,SE],
+["Parga","T-shirt JS LOL ‘26","500",150],
+["Perla Gpe","Cardset Moonshadow","340",70],
+["Ericka Gonzalez","Match point cap","420",120],
+["Ericka Gonzalez","Matchpoint cardset","320",70],
+["Ericka Gonzalez","Unlucky Bae cardset","320",70],
+["Sina RM","Boxset LOL","1300",450,PA,LI,LI],
+["Sina RM","CLOVER Lonely girl","420",120,PA,LI,LI],
+["Gab","LS LYKN","1070",400],
+["Mar Oria","LS LYKN","1070",400],
+["Gabii","Wish c. Pond y Joong","240",100],
+["Valeria Trujeque","Wish c. Santa","120",50,LI],
+["Leny4im","Wish c. Aou","120",50,LI],
+["Jazz","Wish c. Pond, Aou y Joong","360",150,LI],
+["Mafer","Wish c. Santa","120",50,LI],
+["Yaz MJ","Photoset Wish JASPER","450",100,LI],
+["Perla Gpe","Pcs c. You Maniac x6","110",50,LI],
+["Yaz MJ","Pcs c. You Maniac x6","110",50,LI],
+["Lene","Pcs c. You Maniac x6","110",50,LI],
+["Jazz","Pcs c. You Maniac x6","110",50,LI],
+["Michell Ortiz","Pcs c. You Maniac x6","110",50,LI],
+["wmontserrat","Pcs c. You Maniac x6","110",50,LI],
+["Jazz","Photoset You Maniac","300",70,LI],
+["Parga","OMG photoset LYKN","450",100,LI],
+["Valeria Trujeque","Mini photoset LOL PS","310",70,LI],
+["Xo Samperio","Mini photoset LOL WE","310",70,SE],
+["Michell Ortiz","Mini photoset LOL WE","310",70,SE],
+["Mon","Mr. Saturnworld huggable plush","760",300,LI]]),
+mk("MoshiMoshi th (cardholders)",[
+["Monse","Fluffy bunny","100",50],
+["Yaz MJ","Koala","100",50],
+["Liz","Happy bread, pink Butterbear","120+130",100],
+["Stephanie Martínez","Yellow Butterbear","130",50],
+["Eve","Elefante","130",50],
+["Yaz","Alien Toy Story, Monchhichi, fluffy puppy b/w","130+120+100",150],
+["Alhelí","Mofusand, yellow butterbear","100+130",100],
+["Elia Betzabe","Usagi","120",50],
+["Bianka","Fluffy puppy b/w","100",50]]),
+mk("Pop Up Store Hong Kong",[
+["Briseidi","PP pcs","500",14,PA,SE],
+["Gab","NutHong pcs","440",14,PA,SE],
+["Yaz MJ","Joong JASPER pc","170",7,PA,SE],
+["Parga","Nut pc","220",7,PA,SE]]),
+mk("Pop up store Fukuoka",[
+["Valeria Trujeque","Pc Perth","200",7],
+["Mon","Pc Earth","130",7],
+["Jazz","Pc First","130",7],
+["Jazz","Pc Khao x2","260",14],
+["Leny4im","Pc Aou","130",7],
+["Yaz MJ","Pc First y Joong JASPER","130 y 150",14],
+["Marlene","Konnichiwa Polcasan","1120",150],
+["Erika","Sleep Mask Muvmuv","580",100],
+["Gab","NutHong x2 (only hong)","320",14],
+["Briseidi","PP ver ship pcs x2","pw 190 p 230",14]]),
+mk("Fanival Happy Fam · Merch",[
+["Gab","Hoodie Blanket LYKYOU 460","920",300,LI],
+["Ali","Sitting Buddy Wesley 335","770",300,EC],
+["Briseidi","Sitting Buddy PP","770",300,LI],
+["Briseidi","Never let me go novel eng ver","380",120,LI],
+["Mich","Sitting Buddy Mr. Sat 385","770",300,LI],
+["Mariana Sonda","Never let men go novel eng ver","430",120,LI],
+["Mariana Sonda","ThamePo novel eng ver","430",120,LI],
+["Estefania Mac Donald","Sitting Buddy Permpoon","850",300,LI],
+["Estefania Mac Donald","Sitting Buddy Domiia","850",300,LI],
+["Brianda Edeza","Sitting Buddy NhilkNhake","850",300,LI],
+["Elsy Magaly","Sitting Buddy Metaa","850",300,LI],
+["Jessica Ordaz","Hoodie Blanket Lookkhunnoo","950",300,LI],
+["Mariana Sonda","Sitting Buddy Permpoon","850",300,LI]]),
+mk("Fanival Happy Fam · Candy Wink pcs",[
+["Mich","JossGawin y EarthMix","210",28,LI],
+["Paula Ruiz","PerthSanta, WilliamEst, JimmySea, AouBoom, Gemini4th+240","850+240 G4",42,LI],
+["Yaz MJ","Joong JASPER","50",7,LI],
+["Jazz","Hong y Barcode 2 ver","300",21,LI],
+["Monse","Hong","100",7,LI],
+["Mar Oria","Hong","100",7,LI],
+["Yaz Chale","Est","100",7,LI],
+["Gabii","Pond JASPER","170",7,LI],
+["Briseidi","Pond JASPER","170",7,LI],
+["Jazz","Mark","100",7,LI],
+["Leny4im","Aou JASPER","60",7,LI],
+["Paula Ruiz","Aou JASPER","60",7,LI],
+["Gabii","Joong 2 ver","120",14,LI],
+["Yaz MJ","Joong JD ver","60",7,LI],
+["Bianka","First","40",7,LI],
+["Parga","First","40",7,LI],
+["Lene","First","40",7,LI],
+["Yaz MJ","First","40",7,LI],
+["Yaz MJ","Khao","40",7,LI],
+["Parga","Khao","40",7,LI],
+["Jazz","Khao","40",7,LI],
+["Yaz MJ","Dunk","60",7,LI],
+["Shey","Joss","40",7,SE],
+["Jimena","Gawin","40",7,SE],
+["Mafer","BounPrem","120",14,LI],
+["Bianka","Boun","60",7,LI],
+["Lene","Win","45",7,LI],
+["Liz","Force","60",7,LI],
+["Saku Ryo","OffGun","90",14,LI],
+["Erika","MilkLove y KapookCiize","190",28,LI],
+["Santiago Garcia","KapookCiize y Sangt","105",21,LI],
+["Mar Oria","Yaojing","25",7,LI],
+["Mafer","Mewnich x3","75",21,SE],
+["Jazz","Sangt","25",7,LI],
+["Monse","Mix","80",7,LI],
+["Jazz","Postcards aouboom","280",30,LI],
+["Parga","Nut","100",7,LI,SE],
+["Perla Gpe","JossGawin y FirstKhao","400",28,LI,SE],
+["Gab","NutHong","200",14,LI,SE],
+["Yaz MJ","First","100",7,LI,SE],
+["Leny4im","Boom","60",7,LI,SE],
+["Briseidi","First","40",7,LI,SE],
+["Valeria Trujeque","PerthSanta","140",14,LI,SE],
+["Jazz","First, Joong JASPER y Jimmy","200",21,LI,SE],
+["Jazz","First","40",7,LI,SE],
+["Xo Samperio","William LYKN","140",7,LI,SE],
+["Jazz","Nanon","40",7,LI,SE],
+["Brianda Edeza","Nanon","40",7,LI,SE],
+["Sina RM","Barcode 2 ver","100",14,LI,SE]]),
+mk("Fanival Happy Fam · Cloud Keychains",[
+["Yaz Chale","Wesley","350",120,LI],
+["Valeria Sanchez","Jaidee","350",120,LI],
+["Mar Oria","Lykyou y Rexxa","700",240,LI],
+["Brianda Edeza","Nhilnhake","350",120,LI],
+["Jessica Ordaz","Any","350",120,LI],
+["Jazz","Domiia y Jummo","700",240,LI],
+["Nat Juarez","Samruay","350",120,LI],
+["Erika","Vimmy","350",120,LI],
+["Alma Sanchez","Mr. Saturnworld","350",120,LI],
+["Briseidi","Permpoon","350",120,LI],
+["Alma Rodriguez","Neona","350",120,LI,LI,SE,LI],
+["Ericka Gonzalez","Nong Noong","350",120,LI],
+["Ana Olmedo","Tomafox","350",120,LI],
+["Yulia Alcantara","Lunar","350",120,LI],
+["Sherlyn Hernandez","Paody mitad","350",120,LI],
+["Paula Ruiz","Look Khunnoo","350",120,LI],
+["Mariana Alcazar","Babii","350",120,LI],
+["Parga","Avocean","350",120,LI],
+["Elsy Trejo","Metaa","350",120,LI],
+["Marlene","Polcasan y Ceri","700",240,LI],
+["Santiago Garcia","Jewel","350",120,LI],
+["Yaz MJ","Yuzumumu","350",120,LI]]),
+mk("Pop up store Malaysia",[
+["Briseidi","PondPhuwin ship ver only Pond, 250 a favor","500",7,LI],
+["Paula Ruiz","Aou 2 ver, Boom, only boom n aou ship ver, 170 a favor","510",14,PE],
+["Gab","NutHong 460 a favor","460",null,LI,PE],
+["Leny4im","AouBoom ship ver 340 a favor","340",null,LI,PE]]),
+mk("Shopee TH",[["Mar Oria","Cardset FAVIQ","300",70,LI]]),
+mk("Night Perth Studio",[["Valeria Trujeque","Gothic Oversized Black","800",150,LI]]),
+mk("Weirdo 101 proxy",[
+["Ericka Gonzalez","Weirdo 101 cardset","240",70],
+["Ericka Gonzalez","Weirdo 101 keychain cacahuate","460",100]]),
+mk("LYKN Reflexion pcs",[
+["Mon","Pc Hong","75",7],
+["Gab","6 Pcs NutHong","430",42],
+["Xo Samperio","4 pcs","130",28],
+["Yaz Chale","4 pcs","335",28],
+["wmontsest - Montserrat Torres","5 pcs","325",35],
+["Paula Ruiz - Mia Yoonmin","1 pc","65",7],
+["Yaz MJ","1 pc","65",7],
+["Mia Yoonmin","1 pc","65",7]]),
+mk("LYKN Reflexion proxy purchase",[
+["Gab","Photoset","340",70,LI],
+["Yaz Chale","Caysroom sunny boxy tee blue","850",150,LI]]),
+mk("JD lote pcs",[
+["Vale","Joong LOL y Joong candy wink JD ver","140",14,LI,SE],
+["Dulce Diaz","Joong Eyes on you y Dunk LOL x2","210",14,LI,SE],
+["Gabii","Joong eyes on you JD ver","70",7,LI,SE],
+["Giselle MB","Joong candy wink JASPER ver","70",7,LI,SE]]),
+mk("DMD",[
+["Sina RM","Mr. Toki doll","550",120,LI,LI,SE,LI],
+["Mafer","Mhiipraew doll","550",120,LI],
+["Mafer","Alinor doll","550",120,LI]]),
+mk("Caysroom",[["Gab","Foggy Long Sleeve Sunny S","840",150,LI,CO]]),
+mk("You Maniac proxy purchase",[
+["Xo Samperio","Butterfly Bracelet","390",70,LI],
+["Michell Ortiz","Butterfly Bracelet","390",70,LI],
+["Valeria Sanchez","Butterfly Bracelet","390",70,LI],
+["Yaz MJ","Butterfly Bracelet","390",70,LI],
+["Yaz Chale","Delantal","500",150,LI]]),
+mk("YTS",[["Diana Laura","Dolls FP x2","1240",300,LI,LI,EC,LI]])
+];
+
+const tok=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// Cada palabra escrita debe ser una palabra completa del nombre; con una sola palabra solo coincide con nombres de una palabra.
+const matches=(name,Q)=>{const N=tok(name);return Q.every(t=>N.includes(t))&&(Q.length>1||N.length===1)};
+const ok=v=>v===PA||v===LI;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const chip=(label,v)=>el("span","chip"+(ok(v)?" ok":""),label+": "+v);
+
+function render(){
+  const out=document.getElementById("out");
+  const Q=tok(document.getElementById("q").value);
+  out.textContent="";
+  if(!Q.length)return;
+  let due=0,paid=0,undef=0,found=0;
+  for(const sec of DATA){
+    const rows=sec.r.filter(r=>matches(r.n,Q));
+    if(!rows.length)continue;
+    found+=rows.length;
+    const box=el("section","sec");
+    box.append(el("h2","",sec.s));
+    for(const r of rows){
+      if(r.e===null)undef++;else if(r.pe===LI)paid+=r.e;else due+=r.e;
+      const row=el("div","row"),left=el("div");
+      left.append(el("div","p",r.p));
+      left.append(el("div","m",r.n+" · Precio "+r.pr));
+      const cs=el("div","chips");
+      cs.append(chip("Pago",r.pg),chip("Dirección TH",r.d),chip("Enviado a MX",r.v));
+      left.append(cs);
+      const right=el("div","e");
+      right.append(el("b","",r.e===null?"Por definir":String(r.e)),el("small","","EMS"));
+      if(r.e!==null&&r.pe===LI)right.append(el("span","chip ok","EMS pagado"));
+      row.append(left,right);box.append(row);
+    }
+    out.append(box);
+  }
+  if(!found){
+    out.append(el("p","msg",Q.length===1?"No encontramos pedidos. Escribe tu nombre y apellido tal como aparece en tu pedido.":"No encontramos pedidos con ese nombre. Revisa cómo lo escribiste en tu pedido."));
+    return;
+  }
+  const t=el("div","tot"),l=el("div","l");
+  l.append(el("span","","EMS por pagar"),el("b","",String(due)));
+  t.append(l);
+  if(paid)t.append(el("div","n","EMS ya pagado: "+paid));
+  if(undef)t.append(el("div","n",undef+" producto(s) con EMS por definir, no incluidos en el total."));
+  out.append(t);
+}
+// Modo administrador: al escribir el código en el campo de nombre se muestra el EMS por pagar de cada apartado.
+const ADMIN="663be5685f638a292d877335b08ffb265ec957f0b0e47009865e4d40c83c7241";
+async function isAdmin(raw){
+  try{
+    const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw.trim().toLowerCase()));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")===ADMIN;
+  }catch(e){return false}
+}
+function admin(){
+  const out=document.getElementById("out");
+  out.textContent="";
+  out.append(el("p","msg","Modo administrador: EMS por pagar de cada apartado. Toca un apartado para ver el detalle por persona."));
+  let G=0,P=0,U=0;
+  for(const sec of DATA){
+    let due=0,paid=0,undef=0;const by={};
+    for(const r of sec.r){
+      if(r.e===null){undef++;continue}
+      if(r.pe===LI){paid+=r.e;continue}
+      due+=r.e;
+      const k=tok(r.n).join(" ");
+      by[k]=by[k]||{n:r.n,e:0,c:0};
+      by[k].e+=r.e;by[k].c++;
+    }
+    G+=due;P+=paid;U+=undef;
+    const d=el("details","sec"),s=el("summary","adm");
+    s.append(el("span","",sec.s+" ("+sec.r.length+")"),el("b","",String(due)));
+    d.append(s);
+    for(const k in by){
+      const row=el("div","row");
+      row.append(el("div","",by[k].n+" · "+by[k].c+" prod."),el("b","",String(by[k].e)));
+      d.append(row);
+    }
+    if(paid||undef)d.append(el("div","m",(paid?"EMS ya pagado: "+paid+". ":"")+(undef?undef+" con EMS por definir.":"")));
+    out.append(d);
+  }
+  const t=el("div","tot"),l=el("div","l");
+  l.append(el("span","","EMS por pagar (todos los apartados)"),el("b","",String(G)));
+  t.append(l);
+  if(P)t.append(el("div","n","EMS ya pagado: "+P));
+  if(U)t.append(el("div","n",U+" producto(s) con EMS por definir, no incluidos."));
+  out.append(t);
+}
+let seq=0;
+document.getElementById("q").addEventListener("input",async e=>{
+  const id=++seq,raw=e.target.value;
+  const a=raw.trim().length>=8&&await isAdmin(raw);
+  if(id!==seq)return;
+  a?admin():render();
+});
+</script>
+</body>
+</html>
